@@ -672,6 +672,65 @@ def test_sys_remote_exec():
         assertEqual(event_script_path, tmp_file.name)
         assertEqual(remote_event_script_path, tmp_file.name)
 
+
+def test_builtins_setattr():
+    class TestClass:
+        pass
+
+    obj = TestClass()
+
+    with TestHook() as hook:
+        setattr(obj, "test_attr", "test_value")
+        setattr(obj, "another_attr", 42)
+
+    actual = [(a[0].__class__.__name__, a[1], a[2])
+              for e, a in hook.seen if e == "builtins.setattr"]
+    assertSequenceEqual(
+        [("TestClass", "test_attr", "test_value"),
+         ("TestClass", "another_attr", 42)],
+        actual
+    )
+
+
+def test_atexit_register():
+    import atexit
+
+    def cleanup():
+        pass
+
+    def another_cleanup(*args, **kwargs):
+        pass
+
+    with TestHook() as hook:
+        atexit.register(cleanup)
+        atexit.register(another_cleanup, "arg1", kwarg="value")
+
+    actual = [a[0].__name__ for e, a in hook.seen if e == "atexit.register"]
+    assertSequenceEqual(["cleanup", "another_cleanup"], actual)
+
+
+def test_signal_signal():
+    import signal
+
+    def handler(signum, frame):
+        pass
+
+    with TestHook() as hook:
+        old_handler = signal.signal(signal.SIGTERM, handler)
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        signal.signal(signal.SIGTERM, old_handler)
+
+    actual = [(a[0], a[1].__name__ if callable(a[1]) else str(a[1]))
+              for e, a in hook.seen if e == "signal.signal"]
+
+    assertSequenceEqual(
+        [(signal.SIGTERM, "handler"),
+         (signal.SIGTERM, str(signal.SIG_DFL)),
+         (signal.SIGTERM, old_handler.__name__ if callable(old_handler) else str(old_handler))],
+        actual
+    )
+
+
 if __name__ == "__main__":
     from test.support import suppress_msvcrt_asserts
 

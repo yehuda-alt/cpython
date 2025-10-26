@@ -1497,6 +1497,7 @@ _deserialization_guard_audit_hook(const char *event, PyObject *args,
         strncmp(event, "sqlite3.", 8) == 0 ||
         strncmp(event, "fcntl.", 6) == 0 ||
         strncmp(event, "signal.", 7) == 0 ||
+        strncmp(event, "atexit.", 7) == 0 ||
         strncmp(event, "winreg.", 7) == 0 ||
         strncmp(event, "syslog.", 7) == 0 ||
         strncmp(event, "cpython.", 8) == 0 ||
